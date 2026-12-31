@@ -133,7 +133,7 @@ pub(crate) fn toggle() {
 pub(crate) fn show_inline_merge_tip(ui: &mut Ui, tab_index: usize) {
     let idx = tab_index.min(ENTRIES.len() - 1);
     let entry = &ENTRIES[idx];
-    ui.collapsing("Guía Sony a7R IV: cómo disparar este modo", |ui| {
+    ui.collapsing("GuÃ­a Sony a7R IV: cÃ³mo disparar este modo", |ui| {
         ui.label(RichText::new(entry.summary).small().color(ui.visuals().weak_text_color()));
         ui.add_space(4.0);
         for (i, step) in entry.camera_steps.iter().enumerate() {
@@ -142,7 +142,7 @@ pub(crate) fn show_inline_merge_tip(ui: &mut Ui, tab_index: usize) {
         ui.add_space(4.0);
         ui.label(RichText::new(format!("Consejo: {}", entry.pro_tip)).small().strong());
         ui.add_space(4.0);
-        if moduwu_design::secondary_button(ui, "Abrir guía completa Sony a7R IV").clicked() {
+        if moduwu_design::secondary_button(ui, "Abrir guÃ­a completa Sony a7R IV").clicked() {
             open(idx);
         }
     });
@@ -154,7 +154,7 @@ pub(crate) fn show_window(ctx: &egui::Context) {
     }
     let mut close = false;
     let mut active = ACTIVE_TAB.load(Ordering::Relaxed).min(ENTRIES.len() - 1);
-    moduwu_design::Dialog::new("canterraw-sony-guide", "Guía Sony a7R IV — CanterRaw")
+    moduwu_design::Dialog::new("canterraw-sony-guide", "GuÃ­a Sony a7R IV â€” CanterRaw")
         .show_with_footer(
             ctx,
             |ui| {
@@ -184,7 +184,7 @@ pub(crate) fn show_window(ctx: &egui::Context) {
                     ui.add_space(8.0);
                     ui.label(RichText::new("En CanterRaw:").strong());
                     for step in entry.canterraw_steps {
-                        ui.label(format!("  • {step}"));
+                        ui.label(format!("  â€¢ {step}"));
                     }
                     ui.add_space(8.0);
                     ui.label(RichText::new(format!("Truco: {}", entry.pro_tip)).small().strong());
