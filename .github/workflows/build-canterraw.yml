@@ -242,3 +242,23 @@ jobs:
           name: CanterRaw-arm64-v8a-apk
           path: dist/CanterRaw-arm64-v8a.apk
           if-no-files-found: error
+
+      - name: Upload CanterRaw APK to Google Drive
+        shell: bash
+        env:
+          RCLONE_CONFIG_BASE64: ${{ secrets.CANTERRAW_GDRIVE_RCLONE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RCLONE_CONFIG_BASE64:-}" ]; then
+            echo "Falta el secreto CANTERRAW_GDRIVE_RCLONE_BASE64; omitiendo subida a Google Drive."
+            exit 0
+          fi
+          if ! command -v rclone >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends rclone
+          fi
+          mkdir -p "$HOME/.config/rclone"
+          trap 'rm -f "$HOME/.config/rclone/rclone.conf"' EXIT
+          printf '%s' "$RCLONE_CONFIG_BASE64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone copyto "dist/CanterRaw-arm64-v8a.apk" "gdrive:CanterRaw/CanterRaw-arm64-v8a.apk"
+          rclone copyto "dist/CanterRaw-arm64-v8a.apk" "gdrive:CanterRaw/Historial/CanterRaw-build-${GITHUB_RUN_NUMBER}.apk"
