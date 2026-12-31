@@ -113,7 +113,7 @@ fn mobile_export_tile_bytes(limit: u64) -> u64 {
 /// phone the GPU allocates from that same memory, and a Mali-G57 lost its
 /// device near the end of an export whose 448 MiB tile was sized from total
 /// RAM alone.
-const MOBILE_EXPORT_AVAILABLE_MEMORY_DIVISOR: u64 = 16;
+const MOBILE_EXPORT_AVAILABLE_MEMORY_DIVISOR: u64 = 10;
 
 /// Resident GPU bytes the export tile may reserve when the process may
 /// reserve `limit` and the system has `available` bytes free: its share of

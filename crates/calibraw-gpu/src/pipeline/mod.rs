@@ -1,6 +1,7 @@
 pub use calibraw_core::pipeline::*;
 
 mod export;
+pub mod computational_stack;
 pub mod focus_stack;
 mod gpu;
 mod lanczos;
@@ -9,8 +10,9 @@ mod gpu_cache;
 pub mod hdr;
 mod panorama_merge;
 mod raw_merge;
+pub use computational_stack::stack_computational;
 pub use focus_stack::stack_focus;
-pub use hdr::merge_hdr_bracket;
+pub use hdr::{merge_hdr_bracket, merge_hdr_bracket_with_style};
 pub use panorama_merge::{merge_panorama, PanoramaMaster, PanoramaOptions};
 pub use raw_merge::{MergeOptions, MergedImage, SourceDenoiser};
 

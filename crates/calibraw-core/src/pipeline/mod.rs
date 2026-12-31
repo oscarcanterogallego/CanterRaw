@@ -18,6 +18,8 @@ pub mod focus;
 pub mod focus_stack;
 pub mod geometry;
 pub mod graphics;
+pub mod computational_stack;
+pub use computational_stack::{apply_hdr_style, ComputationalMode, ComputationalStack, HdrStyle};
 pub mod hdr;
 mod lens_correction;
 mod lens_shading;

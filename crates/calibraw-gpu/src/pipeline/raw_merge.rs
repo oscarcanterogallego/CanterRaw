@@ -625,7 +625,7 @@ pub(super) fn render_camera_rgb(
     let mut rgb = vec![0.0f32; raw.width as usize * raw.height as usize * 3];
     let wb = remove_scene_white_balance(raw, &exposure);
     // Small GPU tiles keep merge independent of the device's full-image texture limit.
-    const TILE: u32 = 1024;
+    const TILE: u32 = 1536;
     for y in (0..raw.height).step_by(TILE as usize) {
         for x in (0..raw.width).step_by(TILE as usize) {
             let percent = 100.0

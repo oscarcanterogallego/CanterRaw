@@ -346,6 +346,18 @@ fn merge_menu(ui: &mut Ui) -> Option<super::MergeKind> {
             super::MergeKind::Panorama,
             tr("Auto-align overlapping photos shot from one spot and stitch them into an editable TIFF"),
         ),
+        (
+            super::MergeKind::LiveNd,
+            "Promedia una ráfaga RAW para simular un filtro ND (efecto seda en agua o nubes)",
+        ),
+        (
+            super::MergeKind::LiveComposite,
+            "Suma solo las luces más brillantes de cada toma (estelas de estrellas, rayos o luces)",
+        ),
+        (
+            super::MergeKind::NoiseStack,
+            "Apilado por media recortada para reducir ruido ISO alto y eliminar píxeles calientes",
+        ),
     ] {
         let item = MenuItem::new(kind.title()).icon(BarAction::Merge(kind).icon().glyph());
         if menu_row(ui, true, item).on_hover_text(help).clicked() {
@@ -840,6 +852,9 @@ impl BarAction {
                 Self::Merge(super::MergeKind::Hdr),
                 Self::Merge(super::MergeKind::FocusStack),
                 Self::Merge(super::MergeKind::Panorama),
+                Self::Merge(super::MergeKind::LiveNd),
+                Self::Merge(super::MergeKind::LiveComposite),
+                Self::Merge(super::MergeKind::NoiseStack),
             ]);
         }
         if count == 1 {
@@ -862,6 +877,9 @@ impl BarAction {
             Self::Merge(super::MergeKind::Hdr) => Icon::Layers,
             Self::Merge(super::MergeKind::FocusStack) => Icon::FocusStack,
             Self::Merge(super::MergeKind::Panorama) => Icon::Panorama,
+            Self::Merge(super::MergeKind::LiveNd) => Icon::Droplet,
+            Self::Merge(super::MergeKind::LiveComposite) => Icon::Sparkle,
+            Self::Merge(super::MergeKind::NoiseStack) => Icon::Aperture,
             Self::BatchEdit | Self::CopyAdjustments => Icon::Sliders,
             Self::PasteAdjustments => Icon::Paste,
             Self::Copy => Icon::Copy,

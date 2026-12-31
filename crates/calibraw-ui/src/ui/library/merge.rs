@@ -8,7 +8,8 @@ use anyhow::{Context, Result};
 use calibraw_ai::{AiDownloads, AiFeature};
 use calibraw_gpu::pipeline::panorama::ProjectionChoice;
 use calibraw_gpu::pipeline::{
-    merge_hdr_bracket, merge_panorama, stack_focus, MergeOptions, PanoramaOptions, SourceDenoiser,
+    merge_hdr_bracket_with_style, merge_panorama, stack_computational, stack_focus,
+    ComputationalMode, HdrStyle, MergeOptions, PanoramaOptions, SourceDenoiser,
 };
 use std::fs::File;
 
@@ -18,6 +19,9 @@ pub(crate) enum MergeKind {
     Hdr,
     FocusStack,
     Panorama,
+    LiveNd,
+    LiveComposite,
+    NoiseStack,
 }
 
 impl MergeKind {
@@ -26,6 +30,9 @@ impl MergeKind {
             Self::Hdr => tr("HDR merge"),
             Self::FocusStack => tr("Focus stack"),
             Self::Panorama => tr("Panorama"),
+            Self::LiveNd => "Live ND",
+            Self::LiveComposite => "Live Composite",
+            Self::NoiseStack => "Apilado nocturno",
         }
     }
 
@@ -34,6 +41,9 @@ impl MergeKind {
             Self::Hdr => ErrorKind::HdrMerge,
             Self::FocusStack => ErrorKind::FocusStack,
             Self::Panorama => ErrorKind::Panorama,
+            Self::LiveNd => ErrorKind::LiveNd,
+            Self::LiveComposite => ErrorKind::LiveComposite,
+            Self::NoiseStack => ErrorKind::NoiseStack,
         }
     }
 
@@ -43,6 +53,20 @@ impl MergeKind {
             Self::Hdr => "HDR",
             Self::FocusStack => "FocusStack",
             Self::Panorama => "Pano",
+            Self::LiveNd => "LiveND",
+            Self::LiveComposite => "LiveComposite",
+            Self::NoiseStack => "NoiseStack",
+        }
+    }
+
+    fn guide_tab(self) -> usize {
+        match self {
+            Self::Hdr => 0,
+            Self::LiveNd => 1,
+            Self::LiveComposite => 2,
+            Self::NoiseStack => 3,
+            Self::FocusStack => 4,
+            Self::Panorama => 5,
         }
     }
 }
@@ -52,6 +76,7 @@ impl MergeKind {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct MergeChoices {
     options: MergeOptions,
+    hdr_style: HdrStyle,
     panorama: PanoramaOptions,
     /// AI-denoise every source with Greycard before it develops.
     ai_denoise: bool,
@@ -75,6 +100,7 @@ enum MergeAiDenoise {
 struct MergeRequest {
     kind: MergeKind,
     options: MergeOptions,
+    hdr_style: HdrStyle,
     panorama: PanoramaOptions,
     ai_denoise: MergeAiDenoise,
     /// Open the result in Develop once it is saved.
@@ -175,6 +201,18 @@ pub(super) fn show_dialog(ui: &mut Ui, app: &mut CalibRawApp, frame: &eframe::Fr
                 moduwu_design::toggle_row(ui, &mut options.align, tr("Auto-align"));
             }
             if kind == MergeKind::Hdr {
+                moduwu_design::form_row(ui, "Estilo HDR", 230.0, |ui, width| {
+                    moduwu_design::segmented_control(
+                        ui,
+                        &mut choices.hdr_style,
+                        &[
+                            (HdrStyle::Linear, "RAW"),
+                            (HdrStyle::Natural, "HDR1"),
+                            (HdrStyle::Intense, "HDR2"),
+                        ],
+                        width,
+                    );
+                });
                 moduwu_design::toggle_with_help(
                     ui,
                     &mut options.reject_motion,
@@ -185,6 +223,8 @@ pub(super) fn show_dialog(ui: &mut Ui, app: &mut CalibRawApp, frame: &eframe::Fr
             moduwu_design::toggle_row(ui, &mut options.remove_hot_pixels, tr("Remove hot pixels"));
             moduwu_design::toggle_row(ui, &mut options.denoise, tr("Noise reduction"));
             moduwu_design::toggle_row(ui, &mut choices.ai_denoise, tr("AI denoise"));
+            ui.add_space(6.0);
+            crate::ui::sony_guide::show_inline_merge_tip(ui, kind.guide_tab());
         },
         |ui| {
             if moduwu_design::primary_action_button(ui, tr("Merge")).clicked() {
@@ -253,6 +293,7 @@ fn confirm(
             lens_correction: chosen.lens_correction && dialog.raw_sources,
             ..chosen
         },
+        hdr_style: app.library.merge_choices.hdr_style,
         panorama: app.library.merge_choices.panorama,
         ai_denoise,
         open,
@@ -294,6 +335,7 @@ fn start(
     let MergeRequest {
         kind,
         options,
+        hdr_style,
         panorama,
         ai_denoise,
         open,
@@ -402,13 +444,50 @@ fn start(
                     .collect();
                 let saving = || report(tr("Saving TIFF…").to_owned());
                 let (name, photo, lens_corrected, reduced) = match kind {
-                    MergeKind::Hdr | MergeKind::FocusStack => {
-                        let merged = if kind == MergeKind::Hdr {
-                            merge_hdr_bracket(
-                                &device, &queue, &paths, options, denoise, prewarm, report,
-                            )
-                        } else {
-                            stack_focus(&device, &queue, &paths, options, denoise, prewarm, report)
+                    MergeKind::Hdr
+                    | MergeKind::FocusStack
+                    | MergeKind::LiveNd
+                    | MergeKind::LiveComposite
+                    | MergeKind::NoiseStack => {
+                        let merged = match kind {
+                            MergeKind::Hdr => merge_hdr_bracket_with_style(
+                                &device, &queue, &paths, options, hdr_style, denoise, prewarm,
+                                report,
+                            ),
+                            MergeKind::FocusStack => {
+                                stack_focus(&device, &queue, &paths, options, denoise, prewarm, report)
+                            }
+                            MergeKind::LiveNd => stack_computational(
+                                &device,
+                                &queue,
+                                &paths,
+                                options,
+                                ComputationalMode::LiveNd,
+                                denoise,
+                                prewarm,
+                                report,
+                            ),
+                            MergeKind::LiveComposite => stack_computational(
+                                &device,
+                                &queue,
+                                &paths,
+                                options,
+                                ComputationalMode::LiveComposite,
+                                denoise,
+                                prewarm,
+                                report,
+                            ),
+                            MergeKind::NoiseStack => stack_computational(
+                                &device,
+                                &queue,
+                                &paths,
+                                options,
+                                ComputationalMode::NoiseStack,
+                                denoise,
+                                prewarm,
+                                report,
+                            ),
+                            MergeKind::Panorama => unreachable!(),
                         }?;
                         anyhow::ensure!(!cancelled.load(Ordering::Relaxed), tr("Merge cancelled"));
                         saving();

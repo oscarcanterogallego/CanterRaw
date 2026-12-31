@@ -48,6 +48,9 @@ pub(crate) enum ErrorKind {
     HdrMerge,
     FocusStack,
     Panorama,
+    LiveNd,
+    LiveComposite,
+    NoiseStack,
     GpuMemory,
     GpuAi,
     PreviousSession,
@@ -106,6 +109,9 @@ impl ErrorKind {
             Self::HdrMerge => tr("HDR merge failed"),
             Self::FocusStack => tr("Focus stacking failed"),
             Self::Panorama => tr("Panorama merge failed"),
+            Self::LiveNd => "Error en Live ND",
+            Self::LiveComposite => "Error en Live Composite",
+            Self::NoiseStack => "Error en Apilado nocturno",
             Self::GpuMemory => tr("GPU memory exhausted"),
             Self::GpuAi => tr("GPU AI turned off"),
             Self::PreviousSession => tr("CalibRaw closed unexpectedly"),
@@ -241,6 +247,7 @@ impl CalibRawApp {
     }
 
     pub(in crate::app) fn show_error_dialog(&mut self, ctx: &egui::Context) {
+        crate::ui::sony_guide::show_window(ctx);
         let Some(dialog) = self.ui.error_dialogs.dialogs.front().cloned() else {
             return;
         };

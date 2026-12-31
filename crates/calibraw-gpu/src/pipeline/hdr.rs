@@ -5,6 +5,7 @@ use super::raw_merge::{
 };
 use super::*;
 use anyhow::{ensure, Context, Result};
+use calibraw_core::pipeline::computational_stack::{apply_hdr_style, HdrStyle};
 use calibraw_core::pipeline::hdr::{collected_light, exposure_scale, HdrAccumulator, HdrFrame};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -16,6 +17,30 @@ pub fn merge_hdr_bracket(
     queue: &wgpu::Queue,
     paths: &[PathBuf],
     options: MergeOptions,
+    denoise: Option<&mut SourceDenoiser>,
+    program_prewarm: Option<Arc<GpuProgramPrewarm>>,
+    progress: impl FnMut(String) -> bool,
+) -> Result<MergedImage> {
+    merge_hdr_bracket_with_style(
+        device,
+        queue,
+        paths,
+        options,
+        HdrStyle::Linear,
+        denoise,
+        program_prewarm,
+        progress,
+    )
+}
+
+/// HDR merge with optional Olympus-inspired HDR1 (Natural) or HDR2 (Intense) tone compression.
+#[allow(clippy::too_many_arguments)]
+pub fn merge_hdr_bracket_with_style(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    paths: &[PathBuf],
+    options: MergeOptions,
+    style: HdrStyle,
     denoise: Option<&mut SourceDenoiser>,
     program_prewarm: Option<Arc<GpuProgramPrewarm>>,
     mut progress: impl FnMut(String) -> bool,
@@ -39,7 +64,6 @@ pub fn merge_hdr_bracket(
             light,
         });
     }
-    // The middle exposure is the reference; it is processed first.
     bracket.sort_by(|a, b| {
         a.exposure
             .total_cmp(&b.exposure)
@@ -55,7 +79,6 @@ pub fn merge_hdr_bracket(
         options,
         denoise,
         program_prewarm,
-        // Exposures are weighed by how close their sensor values came to clipping.
         RasterSources::Refuse,
         "exposure",
         &mut progress,
@@ -82,5 +105,13 @@ pub fn merge_hdr_bracket(
         "Merge cancelled"
     );
     let rgb = accumulator.context("HDR bracket is empty")?.finish()?;
-    Ok(camera.finish(rgb))
+    let mut merged = camera.finish(rgb);
+    if style != HdrStyle::Linear {
+        ensure!(
+            progress("Applying HDR tone style".to_owned()),
+            "Merge cancelled"
+        );
+        apply_hdr_style(merged.width, merged.height, &mut merged.rgb, style);
+    }
+    Ok(merged)
 }

@@ -507,6 +507,13 @@ impl TopBar {
             }
             ui.separator();
             if ui
+                .add(moduwu_design::MenuItem::new("Guía Sony a7R IV").icon(moduwu_design::Icon::Lens))
+                .clicked()
+            {
+                crate::ui::sony_guide::open(0);
+                ui.close();
+            }
+            if ui
                 .add(moduwu_design::MenuItem::new(tr("Settings")).icon(moduwu_design::Icon::Gear))
                 .clicked()
             {
@@ -1132,6 +1139,17 @@ impl TopBar {
         .clicked()
         {
             app.toggle_settings();
+        }
+        if moduwu_design::neutral_icon_toggle_button(
+            ui,
+            moduwu_design::Icon::Lens,
+            crate::ui::sony_guide::is_open(),
+            Self::icon_edge(ui),
+            "Guía Sony a7R IV",
+        )
+        .clicked()
+        {
+            crate::ui::sony_guide::toggle();
         }
     }
 }
