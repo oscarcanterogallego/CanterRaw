@@ -25,6 +25,7 @@ impl DevelopLoadingThumbnailState {
 pub(crate) enum SidebarTab {
     #[default]
     Adjustments,
+    Ai,
     Presets,
     Crop,
     Masks,
@@ -38,8 +39,9 @@ impl SidebarTab {
     /// The editing tools of the tool rail and Portrait's navigation. Export
     /// opens from the top bar, and Info from the docked top bar's capture
     /// summary or Portrait's ⋯ menu.
-    pub(crate) const EDITING_TOOLS: [Self; 5] = [
+    pub(crate) const EDITING_TOOLS: [Self; 6] = [
         Self::Adjustments,
+        Self::Ai,
         Self::Presets,
         Self::Crop,
         Self::Masks,
@@ -59,6 +61,7 @@ impl SidebarTab {
     pub(crate) fn title(self) -> &'static str {
         match self {
             Self::Adjustments => tr("Edit"),
+            Self::Ai => "IA",
             Self::Presets => tr("Presets"),
             Self::Crop => tr("Crop"),
             Self::Masks => tr("Masks"),
@@ -73,6 +76,7 @@ impl SidebarTab {
     pub(crate) fn short_label(self) -> &'static str {
         match self {
             Self::Adjustments => tr("Edit"),
+            Self::Ai => "IA",
             Self::Presets => tr("Presets"),
             Self::Crop => tr("Crop"),
             Self::Masks => tr("Masks"),
@@ -86,6 +90,7 @@ impl SidebarTab {
     pub(crate) fn tooltip(self) -> &'static str {
         match self {
             Self::Adjustments => tr("Edit adjustments"),
+            Self::Ai => "Herramientas de IA local",
             Self::Presets => tr("Presets"),
             Self::Crop => tr("Crop"),
             Self::Masks => tr("Masks"),
@@ -105,7 +110,7 @@ impl SidebarTab {
             Self::Crop => Some(ShortcutAction::CropTool),
             Self::Masks => Some(ShortcutAction::MasksTool),
             Self::Inpainting => Some(ShortcutAction::RetouchTool),
-            Self::Export | Self::Info | Self::History => None,
+            Self::Ai | Self::Export | Self::Info | Self::History => None,
         }
     }
 
@@ -113,6 +118,7 @@ impl SidebarTab {
         use moduwu_design::Icon;
         match self {
             Self::Adjustments => Icon::Sliders,
+            Self::Ai => Icon::Sparkle,
             Self::Presets => Icon::Palette,
             Self::Crop => Icon::Crop,
             Self::Masks => Icon::Mask,

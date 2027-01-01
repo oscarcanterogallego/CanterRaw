@@ -27,6 +27,7 @@ pub(crate) struct Sidebar;
 
 pub(in crate::ui) mod adjustment_cards;
 mod histogram;
+mod ai_hub;
 mod mask_effects;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

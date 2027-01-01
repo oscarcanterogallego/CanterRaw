@@ -105,7 +105,7 @@ impl Sidebar {
 
     /// Whether the panel's ⋯ menu has anything to hold.
     pub(crate) fn panel_has_actions(app: &CalibRawApp) -> bool {
-        !matches!(app.ui.sidebar_tab, SidebarTab::Info | SidebarTab::History)
+        !matches!(app.ui.sidebar_tab, SidebarTab::Ai | SidebarTab::Info | SidebarTab::History)
     }
 
     /// Whether the current tool has non-reset actions (Presets, Masks, Export).
@@ -177,6 +177,7 @@ impl Sidebar {
             SidebarTab::Adjustments
             | SidebarTab::Crop
             | SidebarTab::Inpainting
+            | SidebarTab::Ai
             | SidebarTab::Info
             | SidebarTab::History => false,
         }
@@ -292,7 +293,7 @@ impl Sidebar {
                     },
                 );
             }
-            SidebarTab::Presets | SidebarTab::Export | SidebarTab::Info | SidebarTab::History => {}
+            SidebarTab::Ai | SidebarTab::Presets | SidebarTab::Export | SidebarTab::Info | SidebarTab::History => {}
         }
     }
 
@@ -380,6 +381,7 @@ impl Sidebar {
             | SidebarTab::Crop
             | SidebarTab::Inpainting
             | SidebarTab::Export
+            | SidebarTab::Ai
             | SidebarTab::Info
             | SidebarTab::History => tool,
         }
@@ -458,6 +460,7 @@ impl Sidebar {
                                 if matches!(
                                     app.ui.sidebar_tab,
                                     SidebarTab::Adjustments
+                                        | SidebarTab::Ai
                                         | SidebarTab::Crop
                                         | SidebarTab::Masks
                                         | SidebarTab::Inpainting
@@ -468,6 +471,7 @@ impl Sidebar {
                                     SidebarTab::Adjustments => {
                                         Self::show_adjustments(ui, app, layout, frame)
                                     }
+                                    SidebarTab::Ai => Self::show_ai_hub(ui, app, frame),
                                     SidebarTab::Presets => {
                                         crate::ui::presets::show_panel(ui, app, frame)
                                     }

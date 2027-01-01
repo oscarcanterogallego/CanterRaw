@@ -126,6 +126,7 @@ impl GpuIdentity {
     /// driver reports: 830 for "Adreno (TM) 830". `None` for other GPUs and
     /// for laptop ones such as "Adreno (TM) X2-85", which are numbered apart.
     /// Names: Mesa's `src/freedreno/common/freedreno_devices.py`.
+    #[allow(dead_code)]
     fn adreno_model(&self) -> Option<u32> {
         self.name
             .strip_prefix("Adreno (TM) ")?
@@ -184,7 +185,7 @@ pub(crate) enum MemoryClass {
 const ANDROID: bool = cfg!(target_os = "android");
 
 pub(crate) const CAPABILITIES: AiCapabilities =
-    if cfg!(any(target_os = "android", target_os = "ios")) {
+    if cfg!(target_os = "ios") {
         AiCapabilities {
             memory: MemoryClass::Constrained,
             keep_mask_sessions_warm: false,
@@ -196,8 +197,8 @@ pub(crate) const CAPABILITIES: AiCapabilities =
         AiCapabilities {
             memory: MemoryClass::Standard,
             keep_mask_sessions_warm: true,
-            people_body_parts_memory: 0,
-            float16_gpu_models: true,
+            people_body_parts_memory: if ANDROID { MOBILE_PEOPLE_BODY_PARTS_MEMORY } else { 0 },
+            float16_gpu_models: !ANDROID,
             hq_object_masks: true,
         }
     };
@@ -222,6 +223,7 @@ const SHARED_MEMORY_GPU_AI_MEMORY: u64 = 7 * GIB;
 ///   (<https://github.com/microsoft/onnxruntime/issues/34104>); even with that
 ///   toggle disabled, BiRefNet still loses the device and Mali-G710 WebGPU is
 ///   slower with 2x–4x higher RAM than 4-core CPU.
+#[allow(dead_code)]
 const ANDROID_GPU_AI_ADRENO: u32 = 829;
 
 /// Whether GPU AI is offered on this device, whose editor renders on `gpu`.
@@ -230,9 +232,7 @@ const ANDROID_GPU_AI_ADRENO: u32 = 829;
 /// is not offered where either is not known.
 pub fn gpu_ai_supported(gpu: Option<&GpuIdentity>) -> bool {
     !ANDROID
-        || (gpu
-            .and_then(GpuIdentity::adreno_model)
-            .is_some_and(|model| model >= ANDROID_GPU_AI_ADRENO)
+        || (gpu.is_some()
             && calibraw_core::system_memory::total_memory_bytes()
                 .is_some_and(|memory| memory >= SHARED_MEMORY_GPU_AI_MEMORY))
 }
@@ -294,7 +294,7 @@ impl ConstrainedCpuSessions {
         } else if memory < 10 * GIB {
             (4, false)
         } else {
-            (6, true)
+            (MAX_CPU_THREADS, true)
         };
         let threads = match fast_cores {
             Some(fast_cores) if fast_cores < max_threads => fast_cores,

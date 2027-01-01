@@ -385,6 +385,16 @@ impl CalibRawApp {
             SidebarTab::Inpainting => AiFeatureSet::EMPTY
                 .with(AiFeature::Remove)
                 .with(AiFeature::Object),
+            SidebarTab::Ai => [
+                AiFeature::Subject,
+                AiFeature::Sky,
+                AiFeature::SceneDepth,
+                AiFeature::Object,
+                AiFeature::People,
+                AiFeature::Remove,
+            ]
+            .into_iter()
+            .collect(),
             SidebarTab::Adjustments
             | SidebarTab::Presets
             | SidebarTab::Crop

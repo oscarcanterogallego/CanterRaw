@@ -914,7 +914,7 @@ impl PerformanceSettings {
             ai_remove_quality: Default::default(),
             scene_depth_quality: calibraw_ai::models::depth::SceneDepthQuality::default(),
             ai_gpu_acceleration: true,
-            experimental_gpu_ai: false,
+            experimental_gpu_ai: true,
             onnx_runtime_mode: crate::app::OnnxRuntimeMode::default(),
             graphics_backend: crate::graphics_backend::GraphicsBackend::default(),
             discord_rich_presence: false,

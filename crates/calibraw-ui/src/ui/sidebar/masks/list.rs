@@ -586,7 +586,7 @@ impl Sidebar {
     }
 
     /// Creates a mask of the `kind` picked from the list's New mask.
-    fn create_listed_mask(
+    pub(in crate::ui::sidebar) fn create_listed_mask(
         ui: &mut Ui,
         app: &mut CalibRawApp,
         frame: &eframe::Frame,
