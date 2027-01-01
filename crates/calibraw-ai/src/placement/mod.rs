@@ -22,7 +22,8 @@ use place::{
 };
 pub use place::{CpuReason, GpuBuffers, GpuProvider, Placement};
 pub(crate) use session::{
-    create_session_with_fallback, CpuFallbackProfile, FallbackSession, SessionOptions,
+    create_session_with_fallback, create_standalone_cpu_session, CpuFallbackProfile,
+    FallbackSession, SessionOptions,
 };
 pub use status::{ai_session_statuses, AiSessionStatus};
 

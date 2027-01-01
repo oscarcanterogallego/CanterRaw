@@ -8,6 +8,7 @@ use crate::ui::photo_flight::Thumbnail;
 use crate::ui::tile_map::{TileMap, TileStage};
 
 mod ai_denoise;
+mod ai_upscale;
 
 use crate::services::ai_denoise::{install_ai_denoise, AiDenoiseStatus};
 use ai_denoise::export_needs_ai_denoise;

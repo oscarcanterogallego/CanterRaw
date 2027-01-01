@@ -262,6 +262,7 @@ impl CalibRawApp {
         self.poll_library_review_saves();
         self.poll_adjustment_job(frame);
         self.resume_pending_ai_denoise();
+        self.poll_ai_upscale_worker();
     }
 
     /// Edit-history, save, image-navigation and review shortcuts. The

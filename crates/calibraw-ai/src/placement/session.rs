@@ -332,6 +332,17 @@ fn build_cpu_session_builder(options: &SessionOptions) -> Result<SessionBuilder>
         .map_err(|error| anyhow::anyhow!("configure ONNX CPU execution provider: {error}"))
 }
 
+pub(crate) fn create_standalone_cpu_session(
+    source: &Path,
+    model_name: &'static str,
+) -> Result<Session> {
+    let mut options = SessionOptions::new(model_name);
+    options.allow_acceleration = false;
+    options.prefer_cpu_arena = true;
+    let mut builder = build_cpu_session_builder(&options)?;
+    commit_model(&mut builder, source)
+}
+
 fn create_cpu_session_inner(
     model: AiModel,
     source: &Path,

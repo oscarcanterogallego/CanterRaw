@@ -257,6 +257,44 @@ pub(crate) struct AiState {
     pub(crate) object_cache: Option<(ObjectTarget, ObjectInferenceCache)>,
     pub(crate) people: PeopleState,
     pub(crate) denoise_resume_pending: bool,
+    pub(crate) upscale: AiUpscaleState,
+}
+
+pub(crate) enum AiUpscaleEvent {
+    Progress { stage: String, fraction: f32 },
+    Finished(Result<AiUpscaleFinished, String>),
+}
+
+pub(crate) enum AiUpscaleFinished {
+    AndroidDirect { path: std::path::PathBuf, dimensions: (u32, u32) },
+    AndroidPublish { path: std::path::PathBuf, display_name: String, mime_type: &'static str, dimensions: (u32, u32) },
+    File { path: std::path::PathBuf, dimensions: (u32, u32) },
+}
+
+pub(crate) struct AiUpscaleRun {
+    pub(crate) receiver: std::sync::mpsc::Receiver<AiUpscaleEvent>,
+    pub(crate) cancellation: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub(crate) direct_path: Option<std::path::PathBuf>,
+    pub(crate) stage: String,
+    pub(crate) progress: f32,
+}
+
+pub(crate) struct AiUpscaleState {
+    pub(crate) mode: calibraw_ai::models::upscale::UpscaleMode,
+    pub(crate) strength: f32,
+    pub(crate) run: Option<AiUpscaleRun>,
+    pub(crate) last_status: Option<String>,
+}
+
+impl Default for AiUpscaleState {
+    fn default() -> Self {
+        Self {
+            mode: calibraw_ai::models::upscale::UpscaleMode::Upscale2x,
+            strength: 0.75,
+            run: None,
+            last_status: None,
+        }
+    }
 }
 
 /// [`crate::pipeline::is_ai_edited`] for the open edit, kept until what it

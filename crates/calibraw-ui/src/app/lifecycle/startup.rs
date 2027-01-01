@@ -306,6 +306,7 @@ impl CalibRawApp {
                 object_cache: None,
                 people: PeopleState::default(),
                 denoise_resume_pending: false,
+                upscale: crate::app::job_state::AiUpscaleState::default(),
             },
             inpaint: InpaintState {
                 tool: InpaintTool::Remove,

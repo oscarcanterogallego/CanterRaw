@@ -1,9 +1,10 @@
-//! Panel frontal unificado y simplificado para todas las herramientas de IA local.
+//! Panel frontal unificado para herramientas de IA local estables en movil.
 
 use super::develop::AiDenoiseOffer;
 use super::*;
 use calibraw_ai::models::denoise::AiDenoiseQuality;
 use calibraw_ai::models::remove::RemoveQuality;
+use calibraw_ai::models::upscale::UpscaleMode;
 
 impl Sidebar {
     pub(super) fn show_ai_hub(
@@ -13,31 +14,81 @@ impl Sidebar {
     ) {
         let has_photo = app.develop.loaded_raw.is_some();
 
-        // 1. Potencia del motor (GPU + 8 nucleos / 16 GB)
-        ui.add_space(4.0);
-        ui.label(egui::RichText::new("Motor de IA local").strong().size(15.0));
-        ui.add_space(4.0);
+        if !RemoveQuality::available().contains(&app.ai.ai_remove_quality) {
+            app.set_ai_remove_quality(RemoveQuality::BigLama);
+        }
 
-        if app.ai.gpu_offered {
-            let mut gpu_on = app.ai.gpu_acceleration;
-            if moduwu_design::toggle_row(ui, &mut gpu_on, "IA por GPU (WebGPU / Vulkan)").changed() {
-                app.set_ai_gpu_acceleration(gpu_on);
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new("IA local optimizada").strong().size(15.0));
+        ui.add_space(2.0);
+        ui.weak("CPU 7 núcleos KleidiAI + RAM caliente · GPU Vulkan libre para el editor");
+
+        ui.add_space(8.0);
+        moduwu_design::section_separator(ui);
+        ui.add_space(8.0);
+
+        ui.label(egui::RichText::new("Restaurar / Gigapixel fiel").strong().size(15.0));
+        ui.add_space(2.0);
+        ui.weak("Enfoca y limpia fotos viejas sin cambiar caras ni inventar rasgos.");
+        ui.add_space(6.0);
+
+        let upscale_running = app.ai.upscale.run.is_some();
+        ui.add_enabled_ui(!upscale_running, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for mode in UpscaleMode::ALL {
+                    ui.selectable_value(&mut app.ai.upscale.mode, mode, mode.label());
+                }
+            });
+            ui.add_space(4.0);
+
+            let mut strength_pct = (app.ai.upscale.strength * 100.0).clamp(0.0, 100.0);
+            if AdjustmentSlider::new("Intensidad IA", &mut strength_pct, 0.0..=100.0)
+                .decimals(0)
+                .step(1.0)
+                .reset_to(75.0)
+                .show(ui)
+            {
+                app.ai.upscale.strength = strength_pct / 100.0;
             }
-            let estado = if app.ai.gpu_acceleration {
-                "Activo: GPU WebGPU + 8 núcleos CPU (fallback automático)"
-            } else {
-                "Activo: CPU completa (8 núcleos, sesiones en RAM)"
-            };
-            ui.weak(estado);
+        });
+
+        let selected_mode = app.ai.upscale.mode;
+        if !selected_mode.is_model_downloaded() && !upscale_running {
+            ui.weak("Primera vez: descargará el modelo RealPLKSR (~29 MB).");
+        }
+
+        ui.add_space(6.0);
+        if let Some(run) = app.ai.upscale.run.as_ref() {
+            ui.add(egui::ProgressBar::new(run.progress).text(run.stage.clone()).animate(true));
+            ui.add_space(6.0);
+            let width = ui.available_width().max(120.0);
+            if ui.add_sized(egui::vec2(width, 36.0), egui::Button::new("Cancelar")).clicked() {
+                app.cancel_ai_upscale();
+            }
         } else {
-            ui.weak("Motor en CPU completa (sesiones en RAM activas)");
+            let can_run = has_photo && app.can_export();
+            ui.add_enabled_ui(can_run, |ui| {
+                let width = ui.available_width().max(120.0);
+                let btn_label = match selected_mode {
+                    UpscaleMode::Restore1x => "Restaurar 1x y guardar copia",
+                    UpscaleMode::Upscale2x => "Mejorar x2 y guardar copia",
+                    UpscaleMode::Upscale4x => "Mejorar x4 y guardar copia",
+                };
+                if ui.add_sized(egui::vec2(width, 40.0), egui::Button::new(btn_label)).clicked() {
+                    app.start_ai_upscale(frame);
+                }
+            });
+        }
+
+        if let Some(status) = app.ai.upscale.last_status.as_deref() {
+            ui.add_space(4.0);
+            ui.weak(status);
         }
 
         ui.add_space(8.0);
         moduwu_design::section_separator(ui);
         ui.add_space(8.0);
 
-        // 2. Reduccion de ruido RAW IA (Greycard)
         ui.label(egui::RichText::new("Ruido RAW IA (Greycard)").strong().size(15.0));
         ui.add_space(4.0);
 
@@ -72,9 +123,7 @@ impl Sidebar {
         let ai_strength_available = app.develop.loaded_raw.as_deref().is_some_and(|raw| {
             raw.cfa_kind == crate::pipeline::CfaKind::Bayer
                 && !raw.is_pre_demosaiced_raster()
-                && raw
-                    .ai_denoised_image()
-                    .is_some_and(|image| image.bayer_cfa().is_some())
+                && raw.ai_denoised_image().is_some_and(|image| image.bayer_cfa().is_some())
         });
 
         if ai_strength_available && app.develop.exposure.ai_denoise_enabled {
@@ -94,7 +143,6 @@ impl Sidebar {
         moduwu_design::section_separator(ui);
         ui.add_space(8.0);
 
-        // 3. Mascaras IA en 1 toque
         ui.label(egui::RichText::new("Máscaras IA en 1 toque").strong().size(15.0));
         ui.add_space(4.0);
 
@@ -114,10 +162,7 @@ impl Sidebar {
                 ui.columns(2, |cols| {
                     for (col_idx, &(label, kind)) in pair.iter().enumerate() {
                         let width = cols[col_idx].available_width().max(80.0);
-                        if cols[col_idx]
-                            .add_sized(egui::vec2(width, 38.0), egui::Button::new(label))
-                            .clicked()
-                        {
+                        if cols[col_idx].add_sized(egui::vec2(width, 38.0), egui::Button::new(label)).clicked() {
                             chosen_mask = Some(kind);
                         }
                     }
@@ -135,29 +180,15 @@ impl Sidebar {
         moduwu_design::section_separator(ui);
         ui.add_space(8.0);
 
-        // 4. Borrador Magico local (Big-LaMa / FLUX)
-        ui.label(egui::RichText::new("Borrador Mágico local").strong().size(15.0));
-        ui.add_space(4.0);
-
-        ui.horizontal_wrapped(|ui| {
-            let mut quality = app.ai.ai_remove_quality;
-            for &option in RemoveQuality::available() {
-                if ui.selectable_value(&mut quality, option, option.label()).clicked() {
-                    app.set_ai_remove_quality(option);
-                }
-            }
-        });
+        ui.label(egui::RichText::new("Borrador Mágico (Big-LaMa)").strong().size(15.0));
+        ui.add_space(2.0);
+        ui.weak("Rápido y estable en móvil. Pinta sobre cables, ramas o personas.");
         ui.add_space(6.0);
 
         ui.add_enabled_ui(has_photo, |ui| {
             let width = ui.available_width().max(120.0);
-            if ui
-                .add_sized(
-                    egui::vec2(width, 40.0),
-                    egui::Button::new("Abrir pincel Borrador Mágico"),
-                )
-                .clicked()
-            {
+            if ui.add_sized(egui::vec2(width, 40.0), egui::Button::new("Abrir pincel Borrador Mágico")).clicked() {
+                app.set_ai_remove_quality(RemoveQuality::BigLama);
                 app.inpaint.tool = InpaintTool::Remove;
                 app.dispatch_action(AppAction::SelectSidebarTab(SidebarTab::Inpainting));
             }

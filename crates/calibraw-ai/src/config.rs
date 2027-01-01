@@ -185,20 +185,28 @@ pub(crate) enum MemoryClass {
 const ANDROID: bool = cfg!(target_os = "android");
 
 pub(crate) const CAPABILITIES: AiCapabilities =
-    if cfg!(target_os = "ios") {
+    if cfg!(target_os = "android") {
+        AiCapabilities {
+            memory: MemoryClass::Constrained,
+            keep_mask_sessions_warm: true,
+            people_body_parts_memory: MOBILE_PEOPLE_BODY_PARTS_MEMORY,
+            float16_gpu_models: false,
+            hq_object_masks: true,
+        }
+    } else if cfg!(target_os = "ios") {
         AiCapabilities {
             memory: MemoryClass::Constrained,
             keep_mask_sessions_warm: false,
             people_body_parts_memory: MOBILE_PEOPLE_BODY_PARTS_MEMORY,
             float16_gpu_models: false,
-            hq_object_masks: ANDROID,
+            hq_object_masks: false,
         }
     } else {
         AiCapabilities {
             memory: MemoryClass::Standard,
             keep_mask_sessions_warm: true,
-            people_body_parts_memory: if ANDROID { MOBILE_PEOPLE_BODY_PARTS_MEMORY } else { 0 },
-            float16_gpu_models: !ANDROID,
+            people_body_parts_memory: 0,
+            float16_gpu_models: true,
             hq_object_masks: true,
         }
     };
@@ -232,7 +240,9 @@ const ANDROID_GPU_AI_ADRENO: u32 = 829;
 /// is not offered where either is not known.
 pub fn gpu_ai_supported(gpu: Option<&GpuIdentity>) -> bool {
     !ANDROID
-        || (gpu.is_some()
+        || (gpu
+            .and_then(GpuIdentity::adreno_model)
+            .is_some_and(|model| model >= ANDROID_GPU_AI_ADRENO)
             && calibraw_core::system_memory::total_memory_bytes()
                 .is_some_and(|memory| memory >= SHARED_MEMORY_GPU_AI_MEMORY))
 }
@@ -294,7 +304,7 @@ impl ConstrainedCpuSessions {
         } else if memory < 10 * GIB {
             (4, false)
         } else {
-            (MAX_CPU_THREADS, true)
+            (7, true)
         };
         let threads = match fast_cores {
             Some(fast_cores) if fast_cores < max_threads => fast_cores,

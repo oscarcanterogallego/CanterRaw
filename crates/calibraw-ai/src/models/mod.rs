@@ -12,6 +12,7 @@ pub mod people;
 pub mod remove;
 pub mod sky;
 pub mod subject;
+pub mod upscale;
 
 use anyhow::{Context, Result};
 use image::{ImageBuffer, Rgba};
